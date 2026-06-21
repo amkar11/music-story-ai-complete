@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Muzyczna Opowieść AI • v3</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://unpkg.com/wavesurfer.js@7/dist/wavesurfer.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Playfair+Display:wght@700&amp;display=swap');
+        
+        body { font-family: 'Inter', system_ui, sans-serif; }
+        .title-font { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; }
+
+        .glass {
+            background: rgba(255,255,255,0.06);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .history-card { transition: all 0.2s cubic-bezier(0.4, 0.0, 0.2, 1); }
+        .history-card:hover { transform: translateY(-3px); }
+
+        .waveform-container { background: #1e2937; border-radius: 16px; overflow: hidden; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200">
+    <!-- Navbar -->
+    <nav class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-lg sticky top-0 z-50">
+        <div class="max-w-screen-2xl mx-auto px-8 py-5 flex items-center justify-between">
+            <div class="flex items-center gap-x-3">
+                <div class="w-10 h-10 rounded-2xl bg-indigo-600 flex items-center justify-center">
+                    <i class="fa-solid fa-headset text-white text-2xl"></i>
+                </div>
+                <div>
+                    <span class="title-font text-3xl font-bold tracking-tighter">Muzyczna Opowieść</span>
+                    <span class="text-indigo-400 text-sm font-medium tracking-[2px] ml-1">AI v3</span>
+                </div>
+            </div>
+            <div class="text-xs px-3 py-1 bg-slate-800 rounded-2xl text-slate-400">CLAP • Llama 3 • Flux</div>
+        </div>
+    </nav>
+
+    <div class="max-w-screen-2xl mx-auto px-8 pt-8 pb-16">
+        
+        <div class="text-center mb-10">
+            <h1 class="title-font text-6xl font-bold tracking-tighter mb-3">Twoja muzyka.<br>Twoja historia.</h1>
+            <p class="text-xl text-slate-400 max-w-md mx-auto">Prześlij utwór → AI analizuje przez CLAP, pisze historię Llamą 3 i generuje obraz Fluxem.</p>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-8">
+            
+            <!-- Upload + Player -->
+            <div class="xl:col-span-7">
+                <div class="glass rounded-3xl p-8 border border-slate-700">
+                    
+                    <!-- Upload Zone -->
+                    <div id="upload-zone" class="border-2 border-dashed border-slate-600 hover:border-indigo-500 transition-colors rounded-3xl p-10 text-center cursor-pointer">
+                        <div class="mx-auto w-16 h-16 bg-slate-800 rounded-2xl flex items-center justify-center mb-5">
+                            <i class="fa-solid fa-cloud-upload-alt text-4xl text-indigo-400"></i>
+                        </div>
+                        <h3 class="text-2xl font-semibold mb-2">Prześlij plik audio</h3>
+                        <p class="text-slate-400 mb-6">MP3, WAV, FLAC, OGG • max 80 MB</p>
+                        
+                        <input type="file" id="audio-file" accept="audio/*" class="hidden">
+                        <button onclick="document.getElementById('audio-file').click()"
+                                class="px-8 py-3.5 bg-white text-slate-900 hover:bg-amber-50 font-semibold rounded-2xl inline-flex items-center gap-x-3">
+                            <i class="fa-solid fa-folder-open"></i>
+                            <span>Wybierz plik z dysku</span>
+                        </button>
+                    </div>
+
+                    <!-- File Info -->
+                    <div id="file-info" class="hidden mt-6 bg-slate-900 border border-slate-700 rounded-2xl p-5">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-x-4">
+                                <div class="w-12 h-12 bg-indigo-600/20 text-indigo-400 rounded-2xl flex items-center justify-center">
+                                    <i class="fa-solid fa-music text-2xl"></i>
+                                </div>
+                                <div>
+                                    <div id="filename" class="font-semibold text-lg"></div>
+                                    <div id="filesize" class="text-xs text-slate-400"></div>
+                                </div>
+                            </div>
+                            <div class="flex gap-x-3">
+                                <button onclick="startAnalysis()" 
+                                        class="px-7 py-3 bg-indigo-600 hover:bg-indigo-500 font-semibold rounded-2xl flex items-center gap-x-2 text-sm">
+                                    <i class="fa-solid fa-magic"></i>
+                                    <span>Analizuj i generuj</span>
+                                </button>
+                                <button onclick="resetUpload()" class="px-4 py-3 text-slate-300 hover:text-white border border-slate-600 rounded-2xl">
+                                    <i class="fa-solid fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Processing -->
+                    <div id="processing-state" class="hidden mt-6 bg-slate-900 border border-slate-700 rounded-3xl p-8 text-center">
+                        <div class="flex justify-center mb-6">
+                            <i class="fa-solid fa-headset text-6xl text-indigo-400 animate-pulse"></i>
+                        </div>
+                        <h4 class="text-2xl font-semibold mb-2">Tworzę Twoją opowieść...</h4>
+                        <p class="text-slate-400">CLAP analizuje → Llama 3 pisze historię → Flux generuje obraz</p>
+                        <div class="mt-6 w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                            <div class="h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 w-full animate-pulse"></div>
+                        </div>
+                    </div>
+
+                    <!-- Waveform Player -->
+                    <div id="player-section" class="hidden mt-6">
+                        <div class="flex items-center justify-between mb-3 px-1">
+                            <span class="font-semibold" id="player-filename"></span>
+                            <div class="flex gap-x-2">
+                                <button onclick="wavesurfer?.playPause()" class="w-9 h-9 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-2xl flex items-center justify-center">
+                                    <i class="fa-solid fa-play" id="play-icon"></i>
+                                </button>
+                                <button onclick="wavesurfer?.stop()" class="w-9 h-9 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-2xl flex items-center justify-center">
+                                    <i class="fa-solid fa-stop"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="waveform" class="waveform-container p-4"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div class="xl:col-span-5">
+                <div id="results-section" class="hidden glass rounded-3xl border border-slate-700 overflow-hidden h-full flex flex-col">
+                    <div class="flex border-b border-slate-700 bg-slate-900/60">
+                        <button onclick="showTab('story-tab')" id="tab-story"
+                                class="flex-1 py-4 text-sm font-semibold border-b-2 border-indigo-500 text-indigo-400">HISTORIA</button>
+                        <button onclick="showTab('image-tab')" id="tab-image"
+                                class="flex-1 py-4 text-sm font-semibold text-slate-400">OBRAZ</button>
+                    </div>
+                    
+                    <div id="story-tab" class="p-7 flex-1 overflow-auto">
+                        <div class="flex items-center gap-x-2 mb-4">
+                            <i class="fa-solid fa-book text-indigo-400"></i>
+                            <span class="font-semibold">Wygenerowana opowieść</span>
+                        </div>
+                        <div id="story-content" class="story-text text-slate-200 whitespace-pre-line leading-relaxed"></div>
+                    </div>
+                    
+                    <div id="image-tab" class="hidden p-7 flex-1 flex flex-col">
+                        <div class="flex items-center gap-x-2 mb-4">
+                            <i class="fa-solid fa-image text-purple-400"></i>
+                            <span class="font-semibold">Obraz wygenerowany przez Flux</span>
+                        </div>
+                        <div class="flex-1 flex items-center justify-center bg-slate-900 rounded-2xl overflow-hidden border border-slate-700">
+                            <img id="generated-image" class="max-h-[380px] w-auto rounded-xl" alt="Wygenerowany obraz">
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="results-empty" class="glass rounded-3xl border border-slate-700 h-full flex flex-col items-center justify-center p-10 text-center">
+                    <i class="fa-solid fa-magic text-5xl text-slate-600 mb-5"></i>
+                    <p class="text-slate-400">Tutaj pojawi się historia i obraz po analizie.</p>
+                </div>
+            </div>
+            
+            <!-- History -->
+            <div class="xl:col-span-12 mt-6">
+                <div class="flex items-center justify-between mb-4 px-1">
+                    <div class="flex items-center gap-x-3">
+                        <i class="fa-solid fa-history text-slate-400"></i>
+                        <span class="font-semibold text-lg">Historia generacji</span>
+                    </div>
+                    <button onclick="loadHistory()" class="text-xs px-4 py-2 flex items-center gap-x-2 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-sync-alt"></i> Odśwież
+                    </button>
+                </div>
+                <div id="history-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
+                    <!-- JS populated -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

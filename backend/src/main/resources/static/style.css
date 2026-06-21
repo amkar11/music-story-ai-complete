@@ -1,0 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Playfair+Display:wght@700&amp;display=swap');
+
+body {
+    font-family: 'Inter', system-ui, sans-serif;
+
+}
+.title-font {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+}
+
+.glass {
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,0.08);
+}
+
+.history-card {
+    transition: all 0.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+}
+.history-card:hover {
+    transform: translateY(-3px);
+}
+
+.waveform-container {
+    background: #1e2937;
+    border-radius: 16px;
+    overflow: hidden;
+}
